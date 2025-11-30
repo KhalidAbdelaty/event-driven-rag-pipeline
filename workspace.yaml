@@ -1,0 +1,6 @@
+# workspace.yaml
+# Dagster workspace configuration
+
+load_from:
+  - python_file:
+      relative_path: dagster_pipeline/assets.py

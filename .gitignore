@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+env/
+*.pyc
+__pycache__/
+
+# Environment variables
+.env
+
+# Data directories
+data/source_pdfs/*.pdf
+data/chroma_db/*
+!data/source_pdfs/.gitkeep
+!data/chroma_db/.gitkeep
+
+# Logs
+*.log
+dagster.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

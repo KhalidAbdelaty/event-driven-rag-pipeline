@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # Dagster webserver and daemon
+  dagster:
+    build: .
+    container_name: knowledge-pipeline-dagster
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+      - ./.env:/app/.env:ro
+    environment:
+      - DAGSTER_HOME=/app
+      - PYTHONUNBUFFERED=1
+    command: >
+      bash -c "
+        dagster-webserver -h 0.0.0.0 -p 3000 &
+        dagster-daemon run
+      "
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Streamlit chat UI
+  streamlit:
+    build: .
+    container_name: knowledge-pipeline-ui
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./.env:/app/.env:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: >
+      streamlit run streamlit_app/app.py 
+        --server.port 8501 
+        --server.address 0.0.0.0 
+        --server.headless true
+    depends_on:
+      - dagster
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  data:
+

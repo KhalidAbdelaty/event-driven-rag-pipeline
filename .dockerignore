@@ -1,0 +1,30 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Data (mount as volume instead)
+data/chroma_db/
+data/logs/
+
+# Misc
+.env
+*.md
+.DS_Store
+Thumbs.db
+
