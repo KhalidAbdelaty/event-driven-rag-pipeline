@@ -36,18 +36,35 @@ services:
       - ./.env:/app/.env:ro
     environment:
       - PYTHONUNBUFFERED=1
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     command: >
-      streamlit run streamlit_app/app.py 
-        --server.port 8501 
-        --server.address 0.0.0.0 
+      streamlit run streamlit_app/app.py
+        --server.port 8501
+        --server.address 0.0.0.0
         --server.headless true
     depends_on:
       - dagster
+      - redis
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
       interval: 30s
       timeout: 10s
+      retries: 3
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: knowledge-pipeline-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
       retries: 3
 
 volumes:

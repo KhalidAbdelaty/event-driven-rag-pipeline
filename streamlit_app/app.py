@@ -16,6 +16,20 @@ sys.path.append(str(Path(__file__).parent.parent))
 from dagster_pipeline.config import CHROMA_DB_DIR, COLLECTION_NAME
 from dotenv import load_dotenv
 
+# Import authentication module
+try:
+    from streamlit_app.auth import render_auth_ui, logout, get_current_user
+    AUTH_ENABLED = True
+except ImportError:
+    AUTH_ENABLED = False
+    print("Warning: streamlit-authenticator not installed. Running without authentication.")
+
+# Import validation module
+from streamlit_app.validation import InputValidator
+
+# Import caching module
+from streamlit_app.cache import get_cache
+
 load_dotenv()
 
 # Config
@@ -34,6 +48,11 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="collapsed"
 )
+
+# Authentication check
+if AUTH_ENABLED:
+    if not render_auth_ui():
+        st.stop()  # Stop execution if not authenticated
 
 # Clean minimal CSS
 st.markdown("""
@@ -214,31 +233,52 @@ def load_llm():
 
 
 def search(query: str, k: int = 5):
-    """Search and return docs with full text for verification."""
+    """Search and return docs with full text for verification (with caching)."""
+    # Try to get from cache first
+    cache = get_cache()
+    cached_result = cache.get(query, k)
+
+    if cached_result:
+        return (
+            cached_result["context"],
+            cached_result["sources"],
+            cached_result["snippets"]
+        )
+
+    # Cache miss - perform search
     col = load_db()
     if not col:
         return "", [], []
-    
+
     res = col.query(query_texts=[query], n_results=k)
     docs = res["documents"][0]
     metas = res["metadatas"][0]
-    
+
     sources = []
     snippets = []
     seen_pages = set()
-    
+
     for doc, meta in zip(docs, metas):
         page = meta.get("page_number", "?")
         sources.append({"page": page, "file": meta.get("source", "")})
-        
+
         if page not in seen_pages:
             snippets.append({
                 "page": page,
                 "text": doc[:300] + "..." if len(doc) > 300 else doc
             })
             seen_pages.add(page)
-    
-    return "\n\n".join(docs), sources, snippets
+
+    context = "\n\n".join(docs)
+
+    # Cache the result
+    cache.set(query, k, {
+        "context": context,
+        "sources": sources,
+        "snippets": snippets
+    })
+
+    return context, sources, snippets
 
 
 def ask(question: str, context: str, sources: list, detailed: bool = False):
@@ -294,6 +334,16 @@ if "detailed" not in st.session_state:
 
 # Sidebar
 with st.sidebar:
+    # User info and logout
+    if AUTH_ENABLED:
+        current_user = get_current_user()
+        if current_user:
+            st.markdown(f"👤 **{current_user}**")
+            if st.button("🚪 Logout", key="logout_btn"):
+                logout()
+                st.rerun()
+            st.markdown("---")
+
     st.markdown("**Settings**")
     st.session_state.k = st.slider("Context depth", 3, 10, 5)
     st.session_state.verification = st.checkbox("Verification mode", value=False, 
@@ -387,14 +437,22 @@ else:
 
 # Process input
 if prompt:
+    # Validate and sanitize input
+    try:
+        prompt = InputValidator.sanitize_query(prompt)
+        k = InputValidator.validate_k(st.session_state.k)
+    except ValueError as e:
+        st.error(f"Invalid input: {e}")
+        st.stop()
+
     st.session_state.messages.append({"role": "user", "content": prompt})
-    
+
     with st.chat_message("user"):
         st.markdown(prompt)
-    
+
     with st.chat_message("assistant"):
         with st.spinner(""):
-            context, sources, snippets = search(prompt, st.session_state.k)
+            context, sources, snippets = search(prompt, k)
             
             if not context:
                 answer = "No documents found. Please run the Dagster pipeline first."
