@@ -1,0 +1,23 @@
+# Authentication Configuration
+# For production use, generate secure password hashes using:
+# python -c "import streamlit_authenticator as stauth; print(stauth.Hasher(['your_password']).generate())"
+
+credentials:
+  usernames:
+    admin:
+      email: admin@example.com
+      name: Admin User
+      password: $2b$12$KIXqH9YYLgqKfVx1vN8wHOxJ8jMQXk8YYa0FQYMFJxN8KxN8YYa0F  # admin123
+    demo:
+      email: demo@example.com
+      name: Demo User
+      password: $2b$12$XxX8YYLgqKfVx1vN8wHOxJ8jMQXk8YYa0FQYMFJxN8KxN8YYa0X  # demo123
+
+cookie:
+  name: knowledge_assistant_auth
+  key: knowledge_assistant_secret_key_change_in_production  # CHANGE THIS IN PRODUCTION!
+  expiry_days: 30
+
+preauthorized:
+  emails:
+    - newuser@example.com

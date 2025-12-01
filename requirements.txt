@@ -23,3 +23,26 @@ streamlit==1.40.1
 # Utilities
 python-dotenv==1.0.1
 watchdog>=0.8.3,<6
+
+# Authentication & Security
+streamlit-authenticator==0.3.3
+
+# Error handling & retries
+tenacity==8.2.3
+
+# Caching
+redis==5.0.1
+
+# API Layer
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Monitoring
+prometheus-client==0.19.0
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+pytest-asyncio==0.21.1
