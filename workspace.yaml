@@ -2,5 +2,5 @@
 # Dagster workspace configuration
 
 load_from:
-  - python_file:
-      relative_path: dagster_pipeline/assets.py
+  - python_module:
+      module_name: dagster_pipeline.assets

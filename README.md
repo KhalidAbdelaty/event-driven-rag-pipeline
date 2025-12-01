@@ -33,8 +33,8 @@ A production-ready RAG (Retrieval-Augmented Generation) system that transforms P
 ### Option 1: Local Development
 
 ```bash
-# 1. Setup
-./setup.sh
+# 1. Install dependencies
+pip install -r requirements.txt
 
 # 2. Configure
 echo "GROQ_API_KEY=your_key" > .env
@@ -42,8 +42,11 @@ echo "GROQ_API_KEY=your_key" > .env
 # 3. Add documents
 cp /path/to/*.pdf data/source_pdfs/
 
-# 4. Run
-./run.sh
+# 4. Start Dagster (Terminal 1)
+dagster dev
+
+# 5. Start Streamlit (Terminal 2)
+streamlit run streamlit_app/app.py
 ```
 
 ### Option 2: Docker
@@ -67,21 +70,30 @@ docker-compose logs -f
 ```
 ai-knowledge-pipeline/
 ├── dagster_pipeline/
+│   ├── __init__.py        # Package init
 │   ├── assets.py          # 5-stage pipeline + sensor
 │   └── config.py          # Centralized settings
 ├── streamlit_app/
 │   └── app.py             # RAG chat interface
 ├── scripts/
 │   ├── evaluate.py        # RAG accuracy testing
+│   ├── generate_sample_pdfs.py
 │   ├── inspect_db.py      # Database inspector
-│   └── query_logger.py    # Query logging utility
+│   ├── query_logger.py    # Query logging utility
+│   └── test_components.py # Component tests
 ├── data/
 │   ├── source_pdfs/       # Input documents
-│   ├── chroma_db/         # Vector storage
-│   └── logs/              # Query logs
+│   ├── chroma_db/         # Vector storage (persistent)
+│   └── logs/              # Query logs (JSONL)
+├── diagrams/
+│   ├── ai_knowledge_pipeline.png
+│   └── ui_screenshot.png
+├── .gitignore
+├── .dockerignore
 ├── Dockerfile
 ├── docker-compose.yml
-└── requirements.txt
+├── requirements.txt
+└── workspace.yaml         # Dagster workspace config
 ```
 
 ---
